@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}AI Assistant - Grievance Management System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="chatbot-container">
+        <div class="chatbot-header">
+            <div class="chatbot-title">
+                <h2>🤖 {{ get_text('ai_assistant') }}</h2>
+                <p>{{ get_text('chatbot_description') }}</p>
+            </div>
+            <div class="chatbot-controls">
+                <button id="clearChat" class="btn-secondary">
+                    🗑️ {{ get_text('clear_chat') }}
+                </button>
+            </div>
+        </div>
+        
+        <div class="chatbot-messages" id="chatMessages">
+            <div class="message bot-message">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="message-text">
+                        {{ get_text('chatbot_welcome') }}
+                    </div>
+                    <div class="message-time">{{ get_text('just_now') }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="quick-suggestions" id="quickSuggestions">
+            <div class="suggestions-title">{{ get_text('quick_questions') }}:</div>
+            <div class="suggestions-buttons" id="suggestionsButtons">
+                <!-- Suggestions will be loaded here -->
+            </div>
+        </div>
+        
+        <div class="chatbot-input">
+            <div class="input-container">
+                <input type="text" 
+                       id="messageInput" 
+                       placeholder="{{ get_text('type_your_question') }}" 
+                       maxlength="500">
+                <button id="sendButton" class="send-button">
+                    <span class="send-icon">📤</span>
+                </button>
+            </div>
+            <div class="input-info">
+                <small>{{ get_text('chatbot_multilingual_support') }}</small>
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator" style="display: none;">
+            <div class="message bot-message">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+class GrievanceChatbot {
+    constructor() {
+        this.messagesContainer = document.getElementById('chatMessages');
+        this.messageInput = document.getElementById('messageInput');
+        this.sendButton = document.getElementById('sendButton');
+        this.clearButton = document.getElementById('clearChat');
+        this.suggestionsContainer = document.getElementById('suggestionsButtons');
+        this.typingIndicator = document.getElementById('typingIndicator');
+        
+        this.currentLanguage = '{{ current_lang }}';
+        this.isTyping = false;
+        
+        this.initializeEventListeners();
+        this.loadSuggestions();
+    }
+    
+    initializeEventListeners() {
+        // Send message on button click
+        this.sendButton.addEventListener('click', () => this.sendMessage());
+        
+        // Send message on Enter key
+        this.messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                this.sendMessage();
+            }
+        });
+        
+        // Clear chat
+        this.clearButton.addEventListener('click', () => this.clearChat());
+        
+        // Auto-resize input
+        this.messageInput.addEventListener('input', () => {
+            this.updateSendButton();
+        });
+        
+        this.updateSendButton();
+    }
+    
+    updateSendButton() {
+        const hasText = this.messageInput.value.trim().length > 0;
+        this.sendButton.disabled = !hasText || this.isTyping;
+        this.sendButton.classList.toggle('active', hasText && !this.isTyping);
+    }
+    
+    async loadSuggestions() {
+        try {
+            const response = await fetch(`/api/chatbot/suggestions?language=${this.currentLanguage}`);
+            const data = await response.json();
+            
+            this.suggestionsContainer.innerHTML = '';
+            data.suggestions.slice(0, 6).forEach(suggestion => {
+                const button = document.createElement('button');
+                button.className = 'suggestion-btn';
+                button.textContent = suggestion;
+                button.addEventListener('click', () => {
+                    this.messageInput.value = suggestion;
+                    this.sendMessage();
+                });
+                this.suggestionsContainer.appendChild(button);
+            });
+        } catch (error) {
+            console.error('Error loading suggestions:', error);
+        }
+    }
+    
+    async sendMessage() {
+        const message = this.messageInput.value.trim();
+        if (!message || this.isTyping) return;
+        
+        // Add user message
+        this.addMessage(message, 'user');
+        this.messageInput.value = '';
+        this.updateSendButton();
+        
+        // Show typing indicator
+        this.showTyping();
+        
+        try {
+            const response = await fetch('/api/chatbot/message', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    language: this.currentLanguage
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                // Hide typing and add bot response
+                this.hideTyping();
+                this.addMessage(data.response, 'bot', data.confidence);
+                
+                // Update suggestions if provided
+                if (data.suggestions) {
+                    this.updateSuggestions(data.suggestions);
+                }
+            } else {
+                this.hideTyping();
+                this.addMessage('Sorry, I encountered an error. Please try again.', 'bot', 0.1);
+            }
+        } catch (error) {
+            this.hideTyping();
+            this.addMessage('Sorry, I\'m having trouble connecting. Please try again.', 'bot', 0.1);
+            console.error('Chatbot error:', error);
+        }
+    }
+    
+    addMessage(text, sender, confidence = null) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}-message`;
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = sender === 'user' ? '👤' : '🤖';
+        
+        const content = document.createElement('div');
+        content.className = 'message-content';
+        
+        const messageText = document.createElement('div');
+        messageText.className = 'message-text';
+        messageText.textContent = text;
+        
+        const messageTime = document.createElement('div');
+        messageTime.className = 'message-time';
+        messageTime.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        
+        content.appendChild(messageText);
+        content.appendChild(messageTime);
+        
+        // Add confidence indicator for bot messages
+        if (sender === 'bot' && confidence !== null) {
+            const confidenceDiv = document.createElement('div');
+            confidenceDiv.className = 'message-confidence';
+            const confidenceLevel = confidence > 0.7 ? 'high' : confidence > 0.4 ? 'medium' : 'low';
+            confidenceDiv.innerHTML = `<span class="confidence-${confidenceLevel}">●</span>`;
+            content.appendChild(confidenceDiv);
+        }
+        
+        messageDiv.appendChild(avatar);
+        messageDiv.appendChild(content);
+        
+        this.messagesContainer.appendChild(messageDiv);
+        this.scrollToBottom();
+    }
+    
+    showTyping() {
+        this.isTyping = true;
+        this.typingIndicator.style.display = 'block';
+        this.updateSendButton();
+        this.scrollToBottom();
+    }
+    
+    hideTyping() {
+        this.isTyping = false;
+        this.typingIndicator.style.display = 'none';
+        this.updateSendButton();
+    }
+    
+    updateSuggestions(suggestions) {
+        this.suggestionsContainer.innerHTML = '';
+        suggestions.forEach(suggestion => {
+            const button = document.createElement('button');
+            button.className = 'suggestion-btn';
+            button.textContent = suggestion;
+            button.addEventListener('click', () => {
+                this.messageInput.value = suggestion;
+                this.sendMessage();
+            });
+            this.suggestionsContainer.appendChild(button);
+        });
+    }
+    
+    async clearChat() {
+        if (confirm('{{ get_text("confirm_clear_chat") }}')) {
+            try {
+                await fetch('/api/chatbot/clear', { method: 'POST' });
+                
+                // Clear messages except welcome message
+                const messages = this.messagesContainer.querySelectorAll('.message');
+                messages.forEach((message, index) => {
+                    if (index > 0) { // Keep first welcome message
+                        message.remove();
+                    }
+                });
+                
+                // Reload suggestions
+                this.loadSuggestions();
+                
+            } catch (error) {
+                console.error('Error clearing chat:', error);
+            }
+        }
+    }
+    
+    scrollToBottom() {
+        setTimeout(() => {
+            this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+        }, 100);
+    }
+}
+
+// Initialize chatbot when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    new GrievanceChatbot();
+});
+</script>
+
+{% endblock %}

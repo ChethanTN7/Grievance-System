@@ -1,0 +1,67 @@
+{
+  "samples": [
+    {
+      "text": "BMTC bus frequency has reduced significantly for 16 weeks on this important route.",
+      "category": "Transport",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T11:43:58.922995"
+    },
+    {
+      "text": "BMTC bus frequency has reduced significantly for 17 weeks on this important route.",
+      "category": "Transport",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T11:44:28.727754"
+    },
+    {
+      "text": "Street lighting is inadequate making the area unsafe for 20 weeks, especially for women.",
+      "category": "Safety",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T11:44:50.941496"
+    },
+    {
+      "text": "Street lighting is inadequate making the area unsafe for 20 weeks, especially for women.",
+      "category": "Road",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T11:45:52.076449"
+    },
+    {
+      "text": "Accident-prone area near school. Need speed breakers and warning signs.",
+      "category": "Safety",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T12:19:04.677786"
+    },
+    {
+      "text": "Dark street with no lighting. Very unsafe for women at night.",
+      "category": "Safety",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T12:19:25.769514"
+    },
+    {
+      "text": "Street dogs are very aggressive and dangerous. Children are scared to go out.",
+      "category": "Safety",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T12:19:43.817995"
+    },
+    {
+      "text": "Big potholes on the main road causing accidents. Two-wheelers are falling daily.",
+      "category": "Road",
+      "priority": "Medium",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T12:24:14.589304"
+    },
+    {
+      "text": "Electricity meter showing wrong readings. Bill is very high this month.",
+      "category": "Electricity",
+      "priority": "Low",
+      "admin_id": 1,
+      "timestamp": "2026-02-26T12:25:13.674172"
+    }
+  ]
+}

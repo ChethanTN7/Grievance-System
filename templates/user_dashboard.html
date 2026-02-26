@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}{{ get_text('dashboard') }} - {{ get_text('grievance_system') }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <h2>{{ get_text('my_complaints') }}</h2>
+        <a href="{{ url_for('submit_complaint') }}" class="btn btn-primary">{{ get_text('submit_complaint') }}</a>
+    </div>
+    
+    {% if complaints %}
+        <div class="complaints-grid">
+            {% for complaint in complaints %}
+                <div class="complaint-card status-{{ complaint.status.lower().replace(' ', '-') }}">
+                    <div class="complaint-header">
+                        <h3>{{ complaint.complaint_id }}</h3>
+                        <span class="status-badge status-{{ complaint.status.lower().replace(' ', '-') }}">
+                            {% if complaint.status == 'In Progress' %}{{ get_text('processing') }}{% else %}{{ get_text(complaint.status.lower()) }}{% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="complaint-details">
+                        <p><strong>{{ get_text('category') }}:</strong> {{ get_text(complaint.category.lower()) }}</p>
+                        <p><strong>{{ get_text('department') }}:</strong> {{ get_text(complaint.department.lower()) }}</p>
+                        <p><strong>{{ get_text('priority') }}:</strong> 
+                            <span class="priority-badge priority-{{ complaint.priority.lower() }}">
+                                {{ get_text(complaint.priority.lower()) }}
+                            </span>
+                        </p>
+                        <p><strong>{{ get_text('location') }}:</strong> {{ complaint.location }}</p>
+                        <p><strong>{{ get_text('estimated_resolution') }}:</strong> {{ complaint.predicted_resolution_days }} {{ get_text('days') }}</p>
+                        {% if complaint.original_language and complaint.original_language != 'en' %}
+                            <p><strong>{{ get_text('language') }}:</strong> 
+                                {% if complaint.original_language == 'hi' %}{{ get_text('hindi') }}
+                                {% elif complaint.original_language == 'kn' %}{{ get_text('kannada') }}
+                                {% else %}{{ complaint.original_language }}{% endif %}
+                                <small style="color: #6b7280;">(Auto-translated)</small>
+                            </p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="complaint-text">
+                        <p><strong>{{ get_text('description') }}:</strong></p>
+                        <p>{{ complaint.text[:200] }}{% if complaint.text|length > 200 %}...{% endif %}</p>
+                    </div>
+                    
+                    {% if complaint.image_path %}
+                        <div class="complaint-image">
+                            <img src="{{ url_for('static', filename=complaint.image_path) }}" 
+                                 alt="Complaint Image" class="complaint-img">
+                        </div>
+                    {% endif %}
+                    
+                    <div class="complaint-footer">
+                        <small>{{ get_text('submitted') }}: {{ complaint.created_at }}</small>
+                        {% if complaint.updated_at != complaint.created_at %}
+                            <small>{{ get_text('updated') }}: {{ complaint.updated_at }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>{{ get_text('no_complaints_yet') }}</h3>
+            <p>{{ get_text('no_complaints_desc') }}</p>
+            <a href="{{ url_for('submit_complaint') }}" class="btn btn-primary">{{ get_text('submit_first_complaint') }}</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

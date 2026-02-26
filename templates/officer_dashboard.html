@@ -1,0 +1,538 @@
+{% extends "base.html" %}
+
+{% block title %}Officer Dashboard - Grievance Management System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <h2>{{ session.department }} Department - Officer Dashboard</h2>
+        <div class="dashboard-stats">
+            <div class="stat-card">
+                <h4>Total Complaints</h4>
+                <span class="stat-number">{{ complaints|length }}</span>
+            </div>
+            <div class="stat-card">
+                <h4>Pending</h4>
+                <span class="stat-number">{{ complaints|selectattr('status', 'equalto', 'Pending')|list|length }}</span>
+            </div>
+            <div class="stat-card">
+                <h4>In Progress</h4>
+                <span class="stat-number">{{ complaints|selectattr('status', 'equalto', 'In Progress')|list|length }}</span>
+            </div>
+            <div class="stat-card">
+                <h4>Resolved</h4>
+                <span class="stat-number">{{ complaints|selectattr('status', 'equalto', 'Resolved')|list|length }}</span>
+            </div>
+        </div>
+    </div>
+    
+    {% if complaints %}
+        <div class="complaints-table-container">
+            <table class="complaints-table">
+                <thead>
+                    <tr>
+                        <th>Complaint ID</th>
+                        <th>Description</th>
+                        <th>Location</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in complaints %}
+                        <tr onclick="openComplaintModal('{{ complaint.complaint_id }}')" style="cursor: pointer;">
+                            <td><strong>{{ complaint.complaint_id }}</strong></td>
+                            <td class="complaint-desc">
+                                {% if complaint.text_translated and complaint.original_language and complaint.original_language != 'en' %}
+                                    <span class="lang-badge">{{ complaint.original_language|upper }}</span>
+                                    {{ complaint.text_translated[:100] }}{% if complaint.text_translated|length > 100 %}...{% endif %}
+                                {% else %}
+                                    {{ complaint.text[:100] }}{% if complaint.text|length > 100 %}...{% endif %}
+                                {% endif %}
+                                {% if complaint.image_path %}
+                                    <br><span class="image-indicator">📷 Has Image</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ complaint.location }}</td>
+                            <td>
+                                <span class="priority-badge priority-{{ complaint.priority.lower() }}">
+                                    {{ complaint.priority }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ complaint.status.lower().replace(' ', '-') }}">
+                                    {% if complaint.status == 'In Progress' %}Processing{% else %}{{ complaint.status }}{% endif %}
+                                </span>
+                            </td>
+                            <td>{{ complaint.created_at.split(' ')[0] }}</td>
+                            <td onclick="event.stopPropagation();">
+                                <button class="btn btn-small" onclick="openComplaintModal('{{ complaint.complaint_id }}')">
+                                    View Details
+                                </button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No Complaints Assigned</h3>
+            <p>No complaints have been assigned to the {{ session.department }} department yet.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Complaint Details Modal -->
+<div id="complaintModal" class="modal">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h3>📋 Complaint Details</h3>
+            <span class="close" onclick="closeComplaintModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <!-- Complaint Information -->
+            <div class="complaint-info-section">
+                <div class="info-row">
+                    <div class="info-item">
+                        <label>Complaint ID:</label>
+                        <span id="modal-complaint-id" class="info-value"></span>
+                    </div>
+                    <div class="info-item">
+                        <label>Status:</label>
+                        <span id="modal-status" class="info-value"></span>
+                    </div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-item">
+                        <label>Category:</label>
+                        <span id="modal-category" class="info-value"></span>
+                    </div>
+                    <div class="info-item">
+                        <label>Priority:</label>
+                        <span id="modal-priority" class="info-value"></span>
+                    </div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-item">
+                        <label>Location:</label>
+                        <span id="modal-location" class="info-value"></span>
+                    </div>
+                    <div class="info-item">
+                        <label>Created:</label>
+                        <span id="modal-created" class="info-value"></span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Complaint Text -->
+            <div class="complaint-text-section">
+                <div id="original-text-section" style="display: none;">
+                    <label>Original Text (<span id="modal-original-lang"></span>):</label>
+                    <div class="complaint-text original-text" id="modal-original-text"></div>
+                </div>
+                
+                <div id="translated-text-section" style="display: none;">
+                    <label>Translated Text (English):</label>
+                    <div class="complaint-text translated-text" id="modal-translated-text"></div>
+                </div>
+                
+                <div id="single-text-section">
+                    <label>Complaint Description:</label>
+                    <div class="complaint-text" id="modal-text"></div>
+                </div>
+            </div>
+            
+            <!-- Image -->
+            <div id="image-section" style="display: none;">
+                <label>Attached Image:</label>
+                <div class="image-container">
+                    <a id="modal-image-link" href="#" target="_blank">
+                        <img id="modal-image" src="" alt="Complaint Image" style="max-width: 100%; border-radius: 8px;">
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Update Status Form -->
+            <div class="update-status-section">
+                <h4>Update Status</h4>
+                <form id="updateForm" method="POST">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="status">New Status:</label>
+                            <select id="status" name="status" required class="form-control">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="remarks">Remarks:</label>
+                        <textarea id="remarks" name="remarks" rows="3" class="form-control"
+                            placeholder="Add any comments or updates about this complaint..."></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">✓ Update Status</button>
+                        <button type="button" class="btn btn-secondary" onclick="closeComplaintModal()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.lang-badge {
+    background: #3b82f6;
+    color: white;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-right: 0.5rem;
+}
+
+.image-indicator {
+    color: #3b82f6;
+    font-size: 0.875rem;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background: white;
+    margin: 2% auto;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: slideDown 0.3s ease;
+}
+
+.modal-large {
+    max-width: 800px;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-radius: 15px 15px 0 0;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.close {
+    color: white;
+    font-size: 2rem;
+    font-weight: 300;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+    line-height: 1;
+}
+
+.close:hover {
+    transform: scale(1.2);
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.complaint-info-section {
+    background: #f9fafb;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+}
+
+.info-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.info-row:last-child {
+    margin-bottom: 0;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-item label {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+}
+
+.info-value {
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.complaint-text-section {
+    margin-bottom: 1.5rem;
+}
+
+.complaint-text-section label {
+    display: block;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.5rem;
+}
+
+.complaint-text {
+    background: #f9fafb;
+    padding: 1rem;
+    border-radius: 8px;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+}
+
+.original-text {
+    background: #fef3c7;
+    border-left: 3px solid #f59e0b;
+}
+
+.translated-text {
+    background: #dbeafe;
+    border-left: 3px solid #3b82f6;
+}
+
+.image-container {
+    margin-top: 0.5rem;
+}
+
+#image-section {
+    margin-bottom: 1.5rem;
+}
+
+#image-section label {
+    display: block;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.5rem;
+}
+
+.update-status-section {
+    background: #f9fafb;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+}
+
+.update-status-section h4 {
+    margin: 0 0 1rem 0;
+    color: #374151;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: #374151;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.btn {
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    border: none;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 1rem;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.btn-secondary {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.btn-secondary:hover {
+    background: #d1d5db;
+}
+
+@media (max-width: 768px) {
+    .modal-content {
+        width: 95%;
+        margin: 5% auto;
+    }
+    
+    .info-row {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<script>
+// Store complaints data
+const complaintsData = {{ complaints|tojson|safe }};
+
+function getLanguageName(code) {
+    const languages = {
+        'en': 'English',
+        'hi': 'Hindi',
+        'kn': 'Kannada',
+        'te': 'Telugu',
+        'ta': 'Tamil',
+        'ml': 'Malayalam',
+        'mr': 'Marathi',
+        'gu': 'Gujarati',
+        'bn': 'Bengali',
+        'pa': 'Punjabi'
+    };
+    return languages[code] || code.toUpperCase();
+}
+
+function openComplaintModal(complaintId) {
+    const complaint = complaintsData.find(c => c.complaint_id === complaintId);
+    if (!complaint) return;
+    
+    // Populate basic info
+    document.getElementById('modal-complaint-id').textContent = complaint.complaint_id;
+    document.getElementById('modal-status').innerHTML = `<span class="status-badge status-${complaint.status.toLowerCase().replace(' ', '-')}">${complaint.status}</span>`;
+    document.getElementById('modal-category').textContent = complaint.category;
+    document.getElementById('modal-priority').innerHTML = `<span class="priority-badge priority-${complaint.priority.toLowerCase()}">${complaint.priority}</span>`;
+    document.getElementById('modal-location').textContent = complaint.location;
+    document.getElementById('modal-created').textContent = complaint.created_at.split(' ')[0];
+    
+    // Handle text and translation
+    const hasTranslation = complaint.text_translated && complaint.original_language && complaint.original_language !== 'en';
+    
+    if (hasTranslation) {
+        document.getElementById('single-text-section').style.display = 'none';
+        document.getElementById('original-text-section').style.display = 'block';
+        document.getElementById('translated-text-section').style.display = 'block';
+        
+        document.getElementById('modal-original-text').textContent = complaint.text;
+        document.getElementById('modal-translated-text').textContent = complaint.text_translated;
+        document.getElementById('modal-original-lang').textContent = getLanguageName(complaint.original_language);
+    } else {
+        document.getElementById('single-text-section').style.display = 'block';
+        document.getElementById('original-text-section').style.display = 'none';
+        document.getElementById('translated-text-section').style.display = 'none';
+        
+        document.getElementById('modal-text').textContent = complaint.text;
+    }
+    
+    // Handle image
+    if (complaint.image_path) {
+        document.getElementById('image-section').style.display = 'block';
+        const imageUrl = '/static/' + complaint.image_path;
+        document.getElementById('modal-image').src = imageUrl;
+        document.getElementById('modal-image-link').href = imageUrl;
+    } else {
+        document.getElementById('image-section').style.display = 'none';
+    }
+    
+    // Set form action and current status
+    document.getElementById('updateForm').action = '/update_status/' + complaint.complaint_id;
+    document.getElementById('status').value = complaint.status;
+    document.getElementById('remarks').value = '';
+    
+    // Show modal
+    document.getElementById('complaintModal').style.display = 'block';
+}
+
+function closeComplaintModal() {
+    document.getElementById('complaintModal').style.display = 'none';
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('complaintModal');
+    if (event.target === modal) {
+        closeComplaintModal();
+    }
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeComplaintModal();
+    }
+});
+</script>
+{% endblock %}

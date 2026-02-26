@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}{{ get_text('grievance_system') }}{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="hero-content">
+        <h1>{{ get_text('hero_title') }}</h1>
+        <p>{{ get_text('hero_subtitle') }}</p>
+        
+        {% if not session.user_id %}
+            <div class="hero-buttons">
+                <a href="{{ url_for('register') }}" class="btn btn-primary">{{ get_text('get_started') }}</a>
+                <a href="{{ url_for('login') }}" class="btn btn-secondary">{{ get_text('login') }}</a>
+            </div>
+        {% else %}
+            <div class="hero-buttons">
+                {% if session.role == 'user' %}
+                    <a href="{{ url_for('submit_complaint') }}" class="btn btn-primary">{{ get_text('submit_complaint') }}</a>
+                    <a href="{{ url_for('user_dashboard') }}" class="btn btn-secondary">{{ get_text('dashboard') }}</a>
+                {% elif session.role == 'officer' %}
+                    <a href="{{ url_for('officer_dashboard') }}" class="btn btn-primary">{{ get_text('officer_dashboard') }}</a>
+                {% elif session.role == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">{{ get_text('admin_dashboard') }}</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="features-section">
+    <div class="container">
+        <h2>{{ get_text('features_title') }}</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>{{ get_text('ai_classification') }}</h3>
+                <p>{{ get_text('ai_classification_desc') }}</p>
+            </div>
+            <div class="feature-card">
+                <h3>{{ get_text('real_time_tracking') }}</h3>
+                <p>{{ get_text('real_time_tracking_desc') }}</p>
+            </div>
+            <div class="feature-card">
+                <h3>{{ get_text('role_based_access') }}</h3>
+                <p>{{ get_text('role_based_access_desc') }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="categories-section">
+    <div class="container">
+        <h2>{{ get_text('categories_title') }}</h2>
+        <div class="categories-grid">
+            <div class="category-card">
+                <h4>{{ get_text('water') }}</h4>
+                <p>Water supply, leakage, quality issues</p>
+            </div>
+            <div class="category-card">
+                <h4>{{ get_text('electricity') }}</h4>
+                <p>Power cuts, meter issues, connections</p>
+            </div>
+            <div class="category-card">
+                <h4>{{ get_text('road') }}</h4>
+                <p>Potholes, traffic signals, maintenance</p>
+            </div>
+            <div class="category-card">
+                <h4>{{ get_text('sanitation') }}</h4>
+                <p>Garbage collection, cleanliness, hygiene</p>
+            </div>
+            <div class="category-card">
+                <h4>{{ get_text('transport') }}</h4>
+                <p>Public transport, routes, schedules</p>
+            </div>
+            <div class="category-card">
+                <h4>{{ get_text('safety') }}</h4>
+                <p>Security, crime, emergency services</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

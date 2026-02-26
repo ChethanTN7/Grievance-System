@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ get_text('login') }} - {{ get_text('grievance_system') }}{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-form">
+        <h2>{{ get_text('login') }}</h2>
+        <form method="POST">
+            <div class="form-group">
+                <label for="username">{{ get_text('username') }}:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">{{ get_text('password') }}:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">{{ get_text('login') }}</button>
+        </form>
+        
+        <div class="auth-links">
+            <p>Don't have an account? <a href="{{ url_for('register') }}">{{ get_text('register') }}</a></p>
+        </div>
+        
+        <div class="demo-accounts">
+            <h4>Demo Accounts:</h4>
+            <div class="demo-grid">
+                <div class="demo-account">
+                    <strong>Admin:</strong><br>
+                    Username: admin<br>
+                    Password: admin123
+                </div>
+                <div class="demo-account">
+                    <strong>Water Officer:</strong><br>
+                    Username: water_officer<br>
+                    Password: officer123
+                </div>
+                <div class="demo-account">
+                    <strong>Road Officer:</strong><br>
+                    Username: road_officer<br>
+                    Password: officer123
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

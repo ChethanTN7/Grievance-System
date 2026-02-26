@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ get_text('submit_complaint') }} - {{ get_text('grievance_system') }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <h2>{{ get_text('submit_complaint') }}</h2>
+        <form method="POST" enctype="multipart/form-data" class="complaint-form">
+            <div class="form-group">
+                <label for="text">{{ get_text('complaint_text') }}:</label>
+                <textarea id="text" name="text" rows="6" required 
+                    placeholder="{{ get_text('complaint_text') }}..."></textarea>
+                <small class="form-help">{{ get_text('ai_classification_desc') }}</small>
+                
+                <!-- Language detection info -->
+                <div class="language-info" style="margin-top: 0.5rem; padding: 0.75rem; background: rgba(102, 126, 234, 0.1); border-radius: 8px; font-size: 0.875rem;">
+                    <strong>🌍 {{ get_text('language') }} Support:</strong>
+                    <p style="margin: 0.25rem 0 0 0; color: #4b5563;">
+                        You can write your complaint in {{ get_text('english') }}, {{ get_text('hindi') }}, or {{ get_text('kannada') }}. 
+                        Our system will automatically translate it for processing.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="location">{{ get_text('location') }}:</label>
+                <input type="text" id="location" name="location" required 
+                    placeholder="e.g., Street name, Area, Landmark">
+            </div>
+            
+            <div class="form-group">
+                <label for="image">{{ get_text('image') }}:</label>
+                <input type="file" id="image" name="image" accept="image/*">
+                <small class="form-help">Upload a photo to help illustrate your complaint (Max 16MB)</small>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">{{ get_text('submit') }}</button>
+                <a href="{{ url_for('user_dashboard') }}" class="btn btn-secondary">{{ get_text('cancel') }}</a>
+            </div>
+        </form>
+        
+        <div class="ai-info">
+            <h3>{{ get_text('ai_classification') }}</h3>
+            <p>When you submit your complaint, our AI system will:</p>
+            <ul>
+                <li>Analyze your complaint text</li>
+                <li>Automatically categorize it ({{ get_text('water') }}, {{ get_text('electricity') }}, {{ get_text('road') }}, etc.)</li>
+                <li>Assign it to the appropriate department</li>
+                <li>Set priority level ({{ get_text('high') }}, {{ get_text('medium') }}, {{ get_text('low') }})</li>
+                <li>Estimate resolution time</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

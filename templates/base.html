@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ get_text('grievance_system') }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .notification-badge {
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-left: 0.5rem;
+            animation: pulse 2s infinite;
+        }
+        
+        .notification-badge.hidden {
+            display: none;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+        
+        #ml-review-link {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1><a href="{{ url_for('index') }}">{{ get_text('grievance_system') }}</a></h1>
+            <div class="nav-links">
+                <!-- Language Selector -->
+                <div class="language-selector">
+                    <select id="languageSelect" onchange="changeLanguage(this.value)">
+                        {% for lang in available_languages %}
+                            <option value="{{ lang.code }}" {% if lang.code == current_lang %}selected{% endif %}>
+                                {{ lang.native }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                {% if session.user_id %}
+                    <span>{{ get_text('welcome') }}, {{ session.username }}!</span>
+                    {% if session.role == 'user' %}
+                        <a href="{{ url_for('user_dashboard') }}">{{ get_text('dashboard') }}</a>
+                        <a href="{{ url_for('submit_complaint') }}">{{ get_text('submit_complaint') }}</a>
+                        <a href="{{ url_for('chatbot_page') }}">🤖 {{ get_text('ai_assistant') }}</a>
+                    {% elif session.role == 'officer' %}
+                        <a href="{{ url_for('officer_dashboard') }}">{{ get_text('officer_dashboard') }}</a>
+                        <a href="{{ url_for('chatbot_page') }}">🤖 {{ get_text('ai_assistant') }}</a>
+                    {% elif session.role == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}">{{ get_text('admin_dashboard') }}</a>
+                        <a href="{{ url_for('admin_ml_review') }}" id="ml-review-link">
+                            🤖 ML Review
+                            <span id="notification-badge" class="notification-badge hidden">0</span>
+                        </a>
+                        <a href="{{ url_for('chatbot_page') }}">🤖 {{ get_text('ai_assistant') }}</a>
+                    {% endif %}
+                    <a href="{{ url_for('logout') }}">{{ get_text('logout') }}</a>
+                {% else %}
+                    <a href="{{ url_for('chatbot_page') }}">🤖 {{ get_text('ai_assistant') }}</a>
+                    <a href="{{ url_for('login') }}">{{ get_text('login') }}</a>
+                    <a href="{{ url_for('register') }}">{{ get_text('register') }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>&copy; {{ current_year }} {{ get_text('footer_text') }}</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        function changeLanguage(langCode) {
+            window.location.href = '/set_language/' + langCode;
+        }
+        
+        // Update notification badge for admin users
+        {% if session.role == 'admin' %}
+        async function updateNotificationBadge() {
+            try {
+                const response = await fetch('/api/admin/notifications');
+                const data = await response.json();
+                
+                const badge = document.getElementById('notification-badge');
+                if (badge && data.count > 0) {
+                    badge.textContent = data.count;
+                    badge.classList.remove('hidden');
+                } else if (badge) {
+                    badge.classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('Error updating notification badge:', error);
+            }
+        }
+        
+        // Update badge on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateNotificationBadge();
+            // Update every 30 seconds
+            setInterval(updateNotificationBadge, 30000);
+        });
+        {% endif %}
+    </script>
+</body>
+</html>

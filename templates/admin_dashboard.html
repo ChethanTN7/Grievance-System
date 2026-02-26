@@ -1,0 +1,899 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Admin Dashboard - Grievance Management System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <h2>🤖 {{ get_text('admin_dashboard') }} - Smart Analytics</h2>
+    </div>
+    
+    <!-- AI Analytics Summary Cards -->
+    <div class="ai-analytics-section">
+        <h3>🧠 AI Analytics Overview</h3>
+        <div class="ai-cards-grid">
+            <div class="ai-card highlight">
+                <div class="ai-card-icon">🏢</div>
+                <div class="ai-card-content">
+                    <h4>Most Complained Department</h4>
+                    <div class="ai-metric">{{ stats.most_complained_dept.name }}</div>
+                    <div class="ai-detail">{{ stats.most_complained_dept.count }} complaints</div>
+                </div>
+            </div>
+            
+            <div class="ai-card">
+                <div class="ai-card-icon">⏱️</div>
+                <div class="ai-card-content">
+                    <h4>Average Resolution Time</h4>
+                    <div class="ai-metric">
+                        {% set avg_resolution = stats.resolution.values() | map(attribute='actual_avg_days') | list | select('>', 0) | list %}
+                        {% if avg_resolution %}
+                            {{ (avg_resolution | sum / avg_resolution | length) | round(1) }} days
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="ai-detail">Across all departments</div>
+                </div>
+            </div>
+            
+            <div class="ai-card">
+                <div class="ai-card-icon">📍</div>
+                <div class="ai-card-content">
+                    <h4>Top Hotspot Location</h4>
+                    <div class="ai-metric">
+                        {% if stats.hotspots %}
+                            {{ stats.hotspots[0].location }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="ai-detail">
+                        {% if stats.hotspots %}
+                            {{ stats.hotspots[0].count }} complaints
+                        {% else %}
+                            No data
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="ai-card">
+                <div class="ai-card-icon">👨‍💼</div>
+                <div class="ai-card-content">
+                    <h4>Top Performing Officer</h4>
+                    <div class="ai-metric">
+                        {% if stats.officer_performance %}
+                            {{ stats.officer_performance[0].username }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="ai-detail">
+                        {% if stats.officer_performance %}
+                            {{ stats.officer_performance[0].performance_score }}% score
+                        {% else %}
+                            No data
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Section -->
+    <div class="stats-section">
+        <h3>{{ get_text('system_statistics') }}</h3>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>{{ get_text('total_complaints') }}</h4>
+                <span class="stat-number">{{ complaints|length }}</span>
+            </div>
+            <div class="stat-card">
+                <h4>{{ get_text('pending') }}</h4>
+                <span class="stat-number">{{ stats.status.get('Pending', 0) }}</span>
+            </div>
+            <div class="stat-card">
+                <h4>{{ get_text('processing') }}</h4>
+                <span class="stat-number">{{ stats.status.get('In Progress', 0) }}</span>
+            </div>
+            <div class="stat-card">
+                <h4>{{ get_text('resolved') }}</h4>
+                <span class="stat-number">{{ stats.status.get('Resolved', 0) }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Smart Analytics Section -->
+    <div class="smart-analytics-section">
+        <h3>📊 Smart Analytics Dashboard</h3>
+        
+        <!-- Hotspot Locations Map -->
+        <div class="analytics-row">
+            <div class="analytics-container full-width">
+                <h4>🗺️ Complaint Hotspot Locations</h4>
+                <div class="hotspot-map">
+                    <div class="map-placeholder">
+                        <div class="map-icon">🗺️</div>
+                        <p>Interactive Map View</p>
+                        <small>Showing complaint density by location</small>
+                    </div>
+                    <div class="hotspot-list">
+                        <h5>Top Complaint Locations:</h5>
+                        {% for hotspot in stats.hotspots[:5] %}
+                            <div class="hotspot-item">
+                                <div class="hotspot-location">📍 {{ hotspot.location }}</div>
+                                <div class="hotspot-details">
+                                    <span class="hotspot-count">{{ hotspot.count }} complaints</span>
+                                    <span class="hotspot-dept">{{ hotspot.department }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Officer Performance Dashboard -->
+        <div class="analytics-row">
+            <div class="analytics-container full-width">
+                <h4>👨‍💼 Officer Performance Analytics</h4>
+                <div class="performance-dashboard">
+                    <div class="performance-grid">
+                        {% for officer in stats.officer_performance %}
+                            <div class="performance-card">
+                                <div class="officer-header">
+                                    <h5>{{ officer.username }}</h5>
+                                    <span class="officer-dept">{{ officer.department }}</span>
+                                </div>
+                                <div class="performance-metrics">
+                                    <div class="metric">
+                                        <span class="metric-label">Performance Score</span>
+                                        <span class="metric-value score-{{ 'high' if officer.performance_score >= 80 else 'medium' if officer.performance_score >= 60 else 'low' }}">
+                                            {{ officer.performance_score }}%
+                                        </span>
+                                    </div>
+                                    <div class="metric">
+                                        <span class="metric-label">Resolution Rate</span>
+                                        <span class="metric-value">{{ officer.resolution_rate }}%</span>
+                                    </div>
+                                    <div class="metric">
+                                        <span class="metric-label">Avg Resolution</span>
+                                        <span class="metric-value">{{ officer.avg_days }} days</span>
+                                    </div>
+                                    <div class="metric">
+                                        <span class="metric-label">Assigned/Resolved</span>
+                                        <span class="metric-value">{{ officer.assigned }}/{{ officer.resolved }}</span>
+                                    </div>
+                                </div>
+                                <div class="performance-bar">
+                                    <div class="performance-fill" style="width: {{ officer.performance_score }}%"></div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Section -->
+    {% if stats.status or stats.departments %}
+    <div class="charts-section">
+        <h3>📊 Analytics & Insights</h3>
+        
+        <!-- Row 1: Status and Department Charts -->
+        <div class="charts-row">
+            <div class="chart-container">
+                <h4>Complaints by Status</h4>
+                <div class="chart-wrapper">
+                    <canvas id="statusPieChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-container">
+                <h4>Complaints by Department</h4>
+                <div class="chart-wrapper">
+                    <canvas id="departmentBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Row 2: Priority Chart -->
+        {% if stats.priority %}
+        <div class="charts-row">
+            <div class="chart-container">
+                <h4>Priority Distribution</h4>
+                <div class="chart-wrapper">
+                    <canvas id="priorityPieChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-container">
+                <h4>Resolution Time by Department</h4>
+                <div class="chart-wrapper">
+                    <canvas id="resolutionTimeChart"></canvas>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Row 3: Monthly Trends -->
+        {% if stats.monthly %}
+        <div class="charts-row">
+            <div class="chart-container chart-wide">
+                <h4>Monthly Complaint Trends</h4>
+                <div class="chart-wrapper">
+                    <canvas id="monthlyLineChart"></canvas>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Row 4: Department Priority -->
+        {% if stats.dept_priority %}
+        <div class="charts-row">
+            <div class="chart-container chart-wide">
+                <h4>Department-wise Priority Distribution</h4>
+                <div class="chart-wrapper">
+                    <canvas id="deptPriorityChart"></canvas>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- Department Statistics -->
+    {% if stats.departments %}
+    <div class="department-stats">
+        <h4>{{ get_text('complaints_by_department') }}</h4>
+        <div class="dept-stats-grid">
+            {% for dept, count in stats.departments.items() %}
+                <div class="dept-stat">
+                    <span class="dept-name">{{ dept }}</span>
+                    <span class="dept-count">{{ count }}</span>
+                    {% if stats.resolution and dept in stats.resolution %}
+                        <span class="dept-avg">Avg: {{ stats.resolution[dept].actual_avg_days }} days</span>
+                        <span class="dept-rate">Rate: {{ stats.resolution[dept].resolution_rate }}%</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Officers Section -->
+    {% if officers %}
+    <div class="officers-section">
+        <h3>{{ get_text('department_officers') }}</h3>
+        <div class="officers-grid">
+            {% for officer in officers %}
+                <div class="officer-card">
+                    <h4>{{ officer.username }}</h4>
+                    <p><strong>{{ get_text('department') }}:</strong> {{ officer.department }}</p>
+                    <p><strong>{{ get_text('email') }}:</strong> {{ officer.email }}</p>
+                    <p><strong>{{ get_text('joined') }}:</strong> {{ officer.created_at.split(' ')[0] }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- All Complaints Section -->
+    <div class="complaints-section">
+        <h3>{{ get_text('all_complaints') }}</h3>
+        {% if complaints %}
+            <div class="table-container">
+                <div class="table-responsive">
+                    <table class="admin-complaints-table">
+                        <thead>
+                            <tr>
+                                <th>{{ get_text('complaint_id') }}</th>
+                                <th>{{ get_text('user') }}</th>
+                                <th>{{ get_text('category') }}</th>
+                                <th>{{ get_text('department') }}</th>
+                                <th>{{ get_text('priority') }}</th>
+                                <th>{{ get_text('status') }}</th>
+                                <th>{{ get_text('location') }}</th>
+                                <th>{{ get_text('created') }}</th>
+                                <th>{{ get_text('description') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for complaint in complaints %}
+                                <tr>
+                                    <td class="complaint-id">{{ complaint.complaint_id }}</td>
+                                    <td>{{ complaint.username }}</td>
+                                    <td>{{ complaint.category }}</td>
+                                    <td>{{ complaint.department }}</td>
+                                    <td>
+                                        <span class="priority-badge priority-{{ complaint.priority.lower() }}">
+                                            {{ complaint.priority }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="status-badge status-{{ complaint.status.lower().replace(' ', '-') }}">
+                                            {% if complaint.status == 'In Progress' %}{{ get_text('processing') }}{% else %}{{ complaint.status }}{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ complaint.location }}</td>
+                                    <td>{{ complaint.created_at.split(' ')[0] }}</td>
+                                    <td class="complaint-desc">
+                                        {% if complaint.original_language and complaint.original_language != 'en' %}
+                                            <div class="original-text">
+                                                <strong>Original ({{ complaint.original_language }}):</strong><br>
+                                                {{ complaint.text[:60] }}{% if complaint.text|length > 60 %}...{% endif %}
+                                            </div>
+                                            {% if complaint.text_translated %}
+                                                <div class="translated-text">
+                                                    <strong>Translated:</strong><br>
+                                                    {{ complaint.text_translated[:60] }}{% if complaint.text_translated|length > 60 %}...{% endif %}
+                                                </div>
+                                            {% endif %}
+                                        {% else %}
+                                            {{ complaint.text[:80] }}{% if complaint.text|length > 80 %}...{% endif %}
+                                        {% endif %}
+                                        {% if complaint.image_path %}
+                                            <br><a href="{{ url_for('static', filename=complaint.image_path) }}" target="_blank" class="image-link">📷 View Image</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>{{ get_text('no_complaints_yet') }}</h3>
+                <p>{{ get_text('no_complaints_submitted') }}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Chart Data -->
+<script type="application/json" id="chart-data">
+{
+    "status": {{ (stats.status or {}) | tojson | safe }},
+    "departments": {{ (stats.departments or {}) | tojson | safe }},
+    "priority": {{ (stats.priority or {}) | tojson | safe }},
+    "monthly": {{ (stats.monthly or {}) | tojson | safe }},
+    "deptPriority": {{ (stats.dept_priority or {}) | tojson | safe }},
+    "resolution": {{ (stats.resolution or {}) | tojson | safe }}
+}
+</script>
+
+<script>
+// Get chart data from JSON script tag
+let chartData = {};
+try {
+    const chartDataElement = document.getElementById('chart-data');
+    chartData = chartDataElement ? JSON.parse(chartDataElement.textContent) : {};
+} catch (e) {
+    console.warn('Failed to parse chart data:', e);
+    chartData = {
+        status: {},
+        departments: {},
+        priority: {},
+        monthly: {},
+        deptPriority: {},
+        resolution: {}
+    };
+}
+
+// Color schemes
+const statusColors = {
+    'Pending': '#f59e0b',
+    'In Progress': '#3b82f6', 
+    'Resolved': '#10b981'
+};
+
+const priorityColors = {
+    'High': '#ef4444',
+    'Medium': '#f59e0b',
+    'Low': '#10b981'
+};
+
+const departmentColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+
+// Helper function to safely get chart context
+function getChartContext(id) {
+    try {
+        const element = document.getElementById(id);
+        return element ? element.getContext('2d') : null;
+    } catch (e) {
+        console.warn(`Failed to get context for ${id}:`, e);
+        return null;
+    }
+}
+
+// Wait for DOM to be ready
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // Status Pie Chart
+    const statusCtx = getChartContext('statusPieChart');
+    if (statusCtx && chartData.status && Object.keys(chartData.status).length > 0) {
+        try {
+            new Chart(statusCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(chartData.status),
+                    datasets: [{
+                        data: Object.values(chartData.status),
+                        backgroundColor: Object.keys(chartData.status).map(status => statusColors[status] || '#6b7280'),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.warn('Failed to create status chart:', e);
+        }
+    }
+
+    // Department Bar Chart
+    const deptCtx = getChartContext('departmentBarChart');
+    if (deptCtx && chartData.departments && Object.keys(chartData.departments).length > 0) {
+        try {
+            new Chart(deptCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(chartData.departments),
+                    datasets: [{
+                        label: 'Complaints',
+                        data: Object.values(chartData.departments),
+                        backgroundColor: departmentColors,
+                        borderColor: departmentColors.map(color => color + '80'),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.warn('Failed to create department chart:', e);
+        }
+    }
+
+    // Priority Pie Chart
+    const priorityCtx = getChartContext('priorityPieChart');
+    if (priorityCtx && chartData.priority && Object.keys(chartData.priority).length > 0) {
+        try {
+            new Chart(priorityCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(chartData.priority),
+                    datasets: [{
+                        data: Object.values(chartData.priority),
+                        backgroundColor: Object.keys(chartData.priority).map(priority => priorityColors[priority] || '#6b7280'),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.warn('Failed to create priority chart:', e);
+        }
+    }
+
+    // Resolution Time Chart
+    const resolutionCtx = getChartContext('resolutionTimeChart');
+    if (resolutionCtx && chartData.resolution && Object.keys(chartData.resolution).length > 0) {
+        try {
+            const departments = Object.keys(chartData.resolution);
+            const resolutionTimes = departments.map(dept => chartData.resolution[dept].actual_avg_days || 0);
+            
+            new Chart(resolutionCtx, {
+                type: 'bar',
+                data: {
+                    labels: departments,
+                    datasets: [{
+                        label: 'Avg Resolution Days',
+                        data: resolutionTimes,
+                        backgroundColor: '#10b981',
+                        borderColor: '#059669',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Days'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.warn('Failed to create resolution time chart:', e);
+        }
+    }
+
+    // Monthly Trends Line Chart
+    const monthlyCtx = getChartContext('monthlyLineChart');
+    if (monthlyCtx && chartData.monthly && Object.keys(chartData.monthly).length > 0) {
+        try {
+            new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(chartData.monthly),
+                    datasets: [{
+                        label: 'Complaints per Month',
+                        data: Object.values(chartData.monthly),
+                        borderColor: '#3b82f6',
+                        backgroundColor: '#3b82f620',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.warn('Failed to create monthly chart:', e);
+        }
+    }
+
+    // Department-Priority Stacked Bar Chart
+    const deptPriorityCtx = getChartContext('deptPriorityChart');
+    if (deptPriorityCtx && chartData.deptPriority && Object.keys(chartData.deptPriority).length > 0) {
+        try {
+            const departments = Object.keys(chartData.deptPriority);
+            const priorities = ['High', 'Medium', 'Low'];
+
+            new Chart(deptPriorityCtx, {
+                type: 'bar',
+                data: {
+                    labels: departments,
+                    datasets: priorities.map(priority => ({
+                        label: priority,
+                        data: departments.map(dept => (chartData.deptPriority[dept] && chartData.deptPriority[dept][priority]) || 0),
+                        backgroundColor: priorityColors[priority],
+                        borderColor: priorityColors[priority],
+                        borderWidth: 1
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.warn('Failed to create department-priority chart:', e);
+        }
+    }
+});
+</script>
+
+<!-- Notification Popup for New Complaints -->
+<div id="notificationPopup" class="notification-popup hidden">
+    <div class="notification-header">
+        <h4>🔔 New Complaints</h4>
+        <button class="close-btn" onclick="closeNotificationPopup()">&times;</button>
+    </div>
+    <div class="notification-body" id="notification-list">
+        <!-- Notifications will be inserted here -->
+    </div>
+    <div class="notification-footer">
+        <button class="btn btn-sm" onclick="markAllNotificationsRead()">Mark All as Read</button>
+        <a href="/admin_ml_review" class="btn btn-sm btn-primary">Go to ML Review</a>
+    </div>
+</div>
+
+<style>
+.notification-popup {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    width: 400px;
+    max-height: 600px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    z-index: 999;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(450px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.notification-popup.hidden {
+    display: none;
+}
+
+.notification-header {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.notification-header h4 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background 0.3s ease;
+}
+
+.close-btn:hover {
+    background: rgba(255,255,255,0.2);
+}
+
+.notification-body {
+    max-height: 450px;
+    overflow-y: auto;
+    padding: 1rem;
+}
+
+.notification-item {
+    padding: 1rem;
+    border-bottom: 1px solid #e5e7eb;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+}
+
+.notification-item:hover {
+    background: #f9fafb;
+}
+
+.notification-item.unread {
+    background: #eff6ff;
+    border-left: 3px solid #667eea;
+}
+
+.notification-item.needs-review {
+    background: #fef3c7;
+    border-left: 3px solid #f59e0b;
+}
+
+.notification-message {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #1f2937;
+}
+
+.notification-time {
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.notification-footer {
+    padding: 1rem;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+}
+
+.btn-sm {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    border: none;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 0.875rem;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-sm {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.btn-sm:hover {
+    background: #d1d5db;
+}
+
+.btn-sm.btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.btn-sm.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+@media (max-width: 768px) {
+    .notification-popup {
+        width: calc(100% - 40px);
+        right: 20px;
+    }
+}
+</style>
+
+<script>
+// Check for notifications on page load
+document.addEventListener('DOMContentLoaded', function() {
+    checkForNotifications();
+    
+    // Check for notifications every 30 seconds
+    setInterval(checkForNotifications, 30000);
+});
+
+// Check for new notifications
+async function checkForNotifications() {
+    try {
+        const response = await fetch('/api/admin/notifications');
+        const data = await response.json();
+        
+        if (data.count > 0) {
+            showNotificationPopup(data.notifications);
+        }
+    } catch (error) {
+        console.error('Error checking notifications:', error);
+    }
+}
+
+// Show notification popup
+function showNotificationPopup(notifications) {
+    const popup = document.getElementById('notificationPopup');
+    const list = document.getElementById('notification-list');
+    
+    list.innerHTML = notifications.map(notif => {
+        const needsReview = notif.message.includes('Low confidence') || notif.message.includes('Needs Review');
+        const itemClass = needsReview ? 'notification-item unread needs-review' : 'notification-item unread';
+        
+        return `
+            <div class="${itemClass}" onclick="handleNotificationClick(${notif.id}, '${notif.complaint_id}')">
+                <div class="notification-message">${notif.message}</div>
+                <div class="notification-time">
+                    ${new Date(notif.created_at).toLocaleString()}
+                </div>
+            </div>
+        `;
+    }).join('');
+    
+    popup.classList.remove('hidden');
+}
+
+// Close notification popup
+function closeNotificationPopup() {
+    document.getElementById('notificationPopup').classList.add('hidden');
+}
+
+// Handle notification click
+async function handleNotificationClick(notificationId, complaintId) {
+    try {
+        // Mark as read
+        await fetch(`/api/admin/mark_notification_read/${notificationId}`, {
+            method: 'POST'
+        });
+        
+        // Redirect to ML review page with the complaint
+        window.location.href = `/admin_ml_review?complaint=${complaintId}`;
+    } catch (error) {
+        console.error('Error handling notification:', error);
+    }
+}
+
+// Mark all notifications as read
+async function markAllNotificationsRead() {
+    try {
+        const response = await fetch('/api/admin/notifications');
+        const data = await response.json();
+        
+        for (const notif of data.notifications) {
+            await fetch(`/api/admin/mark_notification_read/${notif.id}`, {
+                method: 'POST'
+            });
+        }
+        
+        closeNotificationPopup();
+        alert('✓ All notifications marked as read');
+    } catch (error) {
+        console.error('Error marking notifications as read:', error);
+    }
+}
+</script>
+
+{% endblock %}

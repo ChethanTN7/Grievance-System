@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Translation Test - {{ get_text('grievance_system') }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <h2>🔤 Translation Test</h2>
+        <p>Test the automatic translation feature by entering text in Hindi, Kannada, or English.</p>
+        
+        <form id="translationForm">
+            <div class="form-group">
+                <label for="testText">Enter Text:</label>
+                <textarea id="testText" name="text" rows="4" 
+                    placeholder="Type in English, Hindi (हिंदी), or Kannada (ಕನ್ನಡ)..."></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Test Translation</button>
+        </form>
+        
+        <div id="results" style="margin-top: 2rem; display: none;">
+            <h3>Translation Results:</h3>
+            <div class="complaint-details">
+                <p><strong>Original Text:</strong> <span id="originalText"></span></p>
+                <p><strong>Detected Language:</strong> <span id="detectedLang"></span></p>
+                <p><strong>Translated Text:</strong> <span id="translatedText"></span></p>
+                <p><strong>Translation Applied:</strong> <span id="translationApplied"></span></p>
+            </div>
+        </div>
+        
+        <div class="ai-info" style="margin-top: 2rem;">
+            <h3>Sample Texts to Try:</h3>
+            <div style="display: grid; gap: 1rem; margin-top: 1rem;">
+                <div class="demo-account">
+                    <strong>Hindi:</strong><br>
+                    पानी नहीं आ रहा है तीन दिन से। बहुत जरूरी है।
+                </div>
+                <div class="demo-account">
+                    <strong>Kannada:</strong><br>
+                    ರಸ್ತೆಯಲ್ಲಿ ದೊಡ್ಡ ಗುಂಡಿಗಳಿವೆ। ತಕ್ಷಣ ದುರಸ್ತಿ ಬೇಕು।
+                </div>
+                <div class="demo-account">
+                    <strong>English:</strong><br>
+                    There is no electricity in our area since yesterday.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('translationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const text = document.getElementById('testText').value;
+    if (!text.trim()) {
+        alert('Please enter some text to translate');
+        return;
+    }
+    
+    fetch('/test_translation', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'text=' + encodeURIComponent(text)
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('originalText').textContent = data.original;
+        document.getElementById('detectedLang').textContent = getLanguageName(data.detected_language);
+        document.getElementById('translatedText').textContent = data.translated;
+        document.getElementById('translationApplied').textContent = data.translation_applied ? 'Yes' : 'No';
+        document.getElementById('results').style.display = 'block';
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Translation test failed');
+    });
+});
+
+function getLanguageName(code) {
+    const names = {
+        'en': 'English',
+        'hi': 'Hindi (हिंदी)',
+        'kn': 'Kannada (ಕನ್ನಡ)'
+    };
+    return names[code] || 'Unknown';
+}
+</script>
+{% endblock %}
